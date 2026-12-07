@@ -1,0 +1,5 @@
+/// Folder containing the CSV files. Change this to the full path of the data folder in your clone.
+expression DataFolder = "C:\Repos\powerbi-semantic-model-as-code\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Text
+

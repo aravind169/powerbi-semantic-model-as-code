@@ -1,0 +1,54 @@
+/// Australian states and territories with sales regions and ABS Estimated Resident Population (real public data, CC BY 4.0). Row-level security is applied to this table.
+table State
+
+	column 'State Code'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: state_code
+
+	column 'State Name'
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: state_name
+
+	/// Sales region used for row-level security: East, North, South, Central or West.
+	column Region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region
+
+	/// ABS Estimated Resident Population for the quarter in Population Quarter. Use the Total Population measure.
+	column Population
+		dataType: int64
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: population
+
+	column 'Population Quarter'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: population_quarter
+
+	hierarchy Geography
+
+		level Region
+			column: Region
+
+		level 'State Name'
+			column: 'State Name'
+
+	partition State = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\state.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {
+						{"state_code", type text}, {"state_name", type text}, {"region", type text},
+						{"population", Int64.Type}, {"population_quarter", type text}
+					})
+				in
+					Typed

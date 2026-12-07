@@ -1,0 +1,217 @@
+/// Sales fact at order-line grain. All numeric columns are hidden: report authors use the measures.
+table Sales
+
+	/// Net sales after discounts, in AUD.
+	measure 'Total Sales' = SUM ( Sales[Net Amount] )
+		formatString: \$#,0
+		displayFolder: 1. Base Measures
+
+	/// Cost of goods sold for the lines in context, in AUD.
+	measure 'Total Cost' = SUM ( Sales[Cost Amount] )
+		formatString: \$#,0
+		displayFolder: 1. Base Measures
+
+	/// Total Sales minus Total Cost.
+	measure 'Gross Profit' = [Total Sales] - [Total Cost]
+		formatString: \$#,0
+		displayFolder: 1. Base Measures
+
+	/// Gross Profit as a share of Total Sales. Blank when there are no sales.
+	measure 'Gross Margin %' = DIVIDE ( [Gross Profit], [Total Sales] )
+		formatString: 0.0%
+		displayFolder: 1. Base Measures
+
+	/// Number of units sold.
+	measure 'Units Sold' = SUM ( Sales[Quantity] )
+		formatString: #,0
+		displayFolder: 1. Base Measures
+
+	/// Number of distinct orders (an order can have several lines).
+	measure 'Order Count' = DISTINCTCOUNT ( Sales[Order ID] )
+		formatString: #,0
+		displayFolder: 1. Base Measures
+
+	/// Average net sales per order.
+	measure 'Average Order Value' = DIVIDE ( [Total Sales], [Order Count] )
+		formatString: \$#,0.00
+		displayFolder: 1. Base Measures
+
+	/// Number of distinct customers who bought in the current context.
+	measure 'Active Customers' = DISTINCTCOUNT ( Sales[Customer ID] )
+		formatString: #,0
+		displayFolder: 1. Base Measures
+
+	/// Total Sales for the same period one year earlier.
+	measure 'Sales PY' = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+		formatString: \$#,0
+		displayFolder: 2. Time Intelligence
+
+	/// Change in Total Sales versus the same period last year. Blank when there is no prior-year data.
+	measure 'Sales YoY' =
+			VAR _current = [Total Sales]
+			VAR _prior = [Sales PY]
+			RETURN
+				IF ( NOT ISBLANK ( _prior ), _current - _prior )
+		formatString: +\$#,0;-\$#,0;\$0
+		displayFolder: 2. Time Intelligence
+
+	/// Percentage change in Total Sales versus the same period last year.
+	measure 'Sales YoY %' = DIVIDE ( [Sales YoY], [Sales PY] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Time Intelligence
+
+	/// Month-to-date Total Sales.
+	measure 'Sales MTD' = TOTALMTD ( [Total Sales], 'Date'[Date] )
+		formatString: \$#,0
+		displayFolder: 2. Time Intelligence
+
+	/// Australian financial-year-to-date Total Sales (July to June). Uses the Financial Year column, so it does not depend on locale-specific year-end strings.
+	measure 'Sales FYTD' =
+			VAR _lastVisibleDate = MAX ( 'Date'[Date] )
+			VAR _financialYear = MAX ( 'Date'[Financial Year] )
+			RETURN
+				CALCULATE (
+					[Total Sales],
+					REMOVEFILTERS ( 'Date' ),
+					'Date'[Financial Year] = _financialYear,
+					'Date'[Date] <= _lastVisibleDate
+				)
+		formatString: \$#,0
+		displayFolder: 2. Time Intelligence
+
+	/// Financial-year-to-date Total Sales for the same point in the prior financial year.
+	measure 'Sales FYTD PY' = CALCULATE ( [Sales FYTD], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+		formatString: \$#,0
+		displayFolder: 2. Time Intelligence
+
+	/// Total Sales for the 12 months ending on the last visible date.
+	measure 'Sales Rolling 12M' =
+			CALCULATE (
+				[Total Sales],
+				DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -12, MONTH )
+			)
+		formatString: \$#,0
+		displayFolder: 2. Time Intelligence
+
+	/// Cumulative Total Sales from the first date in the model up to the last visible date.
+	measure 'Sales Running Total' =
+			VAR _lastVisibleDate = MAX ( 'Date'[Date] )
+			RETURN
+				CALCULATE (
+					[Total Sales],
+					REMOVEFILTERS ( 'Date' ),
+					'Date'[Date] <= _lastVisibleDate
+				)
+		formatString: \$#,0
+		displayFolder: 3. Running Totals
+
+	/// Cumulative Units Sold up to the last visible date.
+	measure 'Units Running Total' =
+			VAR _lastVisibleDate = MAX ( 'Date'[Date] )
+			RETURN
+				CALCULATE (
+					[Units Sold],
+					REMOVEFILTERS ( 'Date' ),
+					'Date'[Date] <= _lastVisibleDate
+				)
+		formatString: #,0
+		displayFolder: 3. Running Totals
+
+	/// Total Sales as a share of all sales the user is allowed to see (row-level security still applies).
+	measure 'Sales % of Grand Total' = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], REMOVEFILTERS () ) )
+		formatString: 0.0%
+		displayFolder: 4. Share of Total
+
+	/// Total Sales as a share of the total shown in the visual, respecting slicers and page filters.
+	measure 'Sales % of Visual Total' = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALLSELECTED () ) )
+		formatString: 0.0%
+		displayFolder: 4. Share of Total
+
+	/// Total Sales as a share of the product's category. Use with Product Name or Category on rows.
+	measure 'Sales % of Category' =
+			DIVIDE (
+				[Total Sales],
+				CALCULATE ( [Total Sales], ALLEXCEPT ( Product, Product[Category] ) )
+			)
+		formatString: 0.0%
+		displayFolder: 4. Share of Total
+
+	/// Estimated resident population (ABS) of the states in the current filter context.
+	measure 'Total Population' = SUM ( State[Population] )
+		formatString: #,0
+		displayFolder: 5. Population
+
+	/// Total Sales per 1,000 residents, using ABS population. Use with State or Region on rows.
+	measure 'Sales per 1,000 Residents' = DIVIDE ( [Total Sales], [Total Population] ) * 1000
+		formatString: \$#,0.00
+		displayFolder: 5. Population
+
+	column 'Order ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column 'Line Number'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: line_number
+
+	column 'Order Date'
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column 'Customer ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Store ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: store_id
+
+	column Quantity
+		dataType: int64
+		isHidden
+		summarizeBy: sum
+		sourceColumn: quantity
+
+	column 'Net Amount'
+		dataType: decimal
+		isHidden
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: net_amount
+
+	column 'Cost Amount'
+		dataType: decimal
+		isHidden
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: cost_amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\sales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {
+						{"order_id", type text}, {"line_number", Int64.Type}, {"order_date", type date},
+						{"customer_id", type text}, {"product_id", type text}, {"store_id", type text},
+						{"quantity", Int64.Type}, {"net_amount", Currency.Type}, {"cost_amount", Currency.Type}
+					})
+				in
+					Typed

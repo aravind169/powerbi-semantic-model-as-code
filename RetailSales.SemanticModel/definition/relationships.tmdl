@@ -1,0 +1,19 @@
+relationship Sales_OrderDate_Date
+	fromColumn: Sales.'Order Date'
+	toColumn: Date.Date
+
+relationship Sales_Customer
+	fromColumn: Sales.'Customer ID'
+	toColumn: Customer.'Customer ID'
+
+relationship Sales_Product
+	fromColumn: Sales.'Product ID'
+	toColumn: Product.'Product ID'
+
+relationship Sales_Store
+	fromColumn: Sales.'Store ID'
+	toColumn: Store.'Store ID'
+
+relationship Store_State
+	fromColumn: Store.'State Code'
+	toColumn: State.'State Code'

@@ -1,0 +1,25 @@
+/// Security mapping of user (UPN) to the region(s) they may see. Disconnected and hidden; used only by the Regional Manager role. In production this would come from an HR or entitlement system, not a CSV.
+table 'User Region'
+	isHidden
+
+	column 'User Email'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: user_email
+
+	column Region
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: region
+
+	partition 'User Region' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\user_region.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {{"user_email", type text}, {"region", type text}})
+				in
+					Typed

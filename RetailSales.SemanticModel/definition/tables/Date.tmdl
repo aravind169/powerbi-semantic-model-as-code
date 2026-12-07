@@ -1,0 +1,102 @@
+/// Calendar covering whole Australian financial years (July to June). Marked as the model's date table.
+table Date
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+
+	column Quarter
+		dataType: string
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: 'Month Number'
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column 'Month Year'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_year
+		sortByColumn: 'Month Start'
+
+	/// Australian financial year, named by the calendar year it ends in (FY2025 = Jul 2024 to Jun 2025).
+	column 'Financial Year'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: financial_year
+
+	/// Month position within the financial year (July = 1).
+	column 'FY Month Number'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: fy_month_number
+
+	column 'Day of Week Number'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: day_of_week_number
+
+	column 'Day of Week'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: day_of_week
+		sortByColumn: 'Day of Week Number'
+
+	column 'Is Weekend'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	hierarchy 'Financial Calendar'
+
+		level 'Financial Year'
+			column: 'Financial Year'
+
+		level 'Month Year'
+			column: 'Month Year'
+
+		level Date
+			column: Date
+
+	partition Date = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {
+						{"date", type date}, {"year", Int64.Type}, {"quarter", type text},
+						{"month_number", Int64.Type}, {"month_name", type text}, {"month_year", type text},
+						{"month_start", type date}, {"financial_year", type text}, {"fy_month_number", Int64.Type},
+						{"day_of_week", type text}, {"day_of_week_number", Int64.Type}, {"is_weekend", type logical}
+					})
+				in
+					Typed

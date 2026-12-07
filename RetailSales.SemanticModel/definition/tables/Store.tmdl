@@ -1,0 +1,38 @@
+/// Stores (synthetic). Filtered by row-level security through State.
+table Store
+
+	column 'Store ID'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: store_id
+
+	column 'Store Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: store_name
+
+	column City
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: city
+
+	column 'State Code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: state_code
+
+	partition Store = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\store.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {
+						{"store_id", type text}, {"store_name", type text}, {"city", type text}, {"state_code", type text}
+					})
+				in
+					Typed

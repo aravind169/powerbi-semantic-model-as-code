@@ -1,0 +1,53 @@
+/// Product catalogue (synthetic).
+table Product
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Product Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category
+
+	column 'List Price'
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: none
+		sourceColumn: list_price
+
+	column 'Unit Cost'
+		dataType: decimal
+		isHidden
+		formatString: \$#,0.00
+		summarizeBy: none
+		sourceColumn: unit_cost
+
+	hierarchy 'Product Hierarchy'
+
+		level Category
+			column: Category
+
+		level 'Product Name'
+			column: 'Product Name'
+
+	partition Product = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\product.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {
+						{"product_id", type text}, {"product_name", type text}, {"category", type text},
+						{"list_price", Currency.Type}, {"unit_cost", Currency.Type}
+					})
+				in
+					Typed

@@ -1,0 +1,23 @@
+model Model
+	culture: en-AU
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-AU
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["DataFolder","Sales","Date","Customer","Product","Store","State","User Region"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Sales
+ref table Date
+ref table Customer
+ref table Product
+ref table Store
+ref table State
+ref table 'User Region'
+
+ref role 'Regional Manager'
+

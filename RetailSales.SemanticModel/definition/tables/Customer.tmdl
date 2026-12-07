@@ -1,0 +1,36 @@
+/// Customers (synthetic). Customer State is a descriptive attribute only, so there is a single filter path from State to Sales (via Store).
+table Customer
+
+	column 'Customer ID'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Customer Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_name
+
+	column Segment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: segment
+
+	column 'Customer State'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: state_code
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "\customer.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Typed = Table.TransformColumnTypes(Headers, {
+						{"customer_id", type text}, {"customer_name", type text}, {"segment", type text}, {"state_code", type text}
+					})
+				in
+					Typed

@@ -1,0 +1,12 @@
+/// Dynamic RLS: members see only the regions mapped to their sign-in (UPN) in the User Region table. One role serves every region, so adding a manager is a data change, not a model change.
+role 'Regional Manager'
+	modelPermission: read
+
+	tablePermission State =
+			State[Region]
+				IN CALCULATETABLE (
+					VALUES ( 'User Region'[Region] ),
+					'User Region'[User Email] = USERPRINCIPALNAME ()
+				)
+
+	tablePermission 'User Region' = 'User Region'[User Email] = USERPRINCIPALNAME ()
