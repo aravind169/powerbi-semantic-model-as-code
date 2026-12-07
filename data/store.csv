@@ -1,0 +1,17 @@
+store_id,store_name,city,state_code
+S001,Sydney Store,Sydney,NSW
+S002,Newcastle Store,Newcastle,NSW
+S003,Wollongong Store,Wollongong,NSW
+S004,Melbourne Store,Melbourne,VIC
+S005,Geelong Store,Geelong,VIC
+S006,Ballarat Store,Ballarat,VIC
+S007,Brisbane Store,Brisbane,QLD
+S008,Gold Coast Store,Gold Coast,QLD
+S009,Townsville Store,Townsville,QLD
+S010,Perth Store,Perth,WA
+S011,Bunbury Store,Bunbury,WA
+S012,Adelaide Store,Adelaide,SA
+S013,Mount Gambier Store,Mount Gambier,SA
+S014,Hobart Store,Hobart,TAS
+S015,Canberra Store,Canberra,ACT
+S016,Darwin Store,Darwin,NT
